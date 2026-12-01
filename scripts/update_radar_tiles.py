@@ -106,23 +106,27 @@ def baltic_png_geometry(image,record):
 def discover(source,first,last):
     records=[]
     if source=='fi':
-        url=query('https://opendata.fmi.fi/wfs',dict(service='WFS',version='2.0.0',request='getFeature',storedquery_id='fmi::radar::composite::rr',starttime=iso(first),endtime=iso(last)))
-        tree=ET.fromstring(download(url))
-        for obs in tree.iter():
-            if obs.tag.split('}')[-1]!='GridSeriesObservation': continue
-            fields={e.tag.split('}')[-1]:e.text for e in obs.iter()}
-            url=fields.get('fileReference','').strip()
-            if 'geotiff' in url:
-                gain,offset=.01,0
-                for param in obs.iter():
-                    if param.tag.split('}')[-1]!='NamedValue': continue
-                    p={e.tag.split('}')[-1]:e for e in param.iter()}
-                    name=p.get('name'); value=p.get('value')
-                    if name is None or value is None: continue
-                    ref=name.get('{http://www.w3.org/1999/xlink}href',name.text or '')
-                    if 'linearTransformationGain' in ref: gain=float(''.join(value.itertext()).strip())
-                    if 'linearTransformationOffset' in ref: offset=float(''.join(value.itertext()).strip())
-                records.append(dict(source=source,station=source,time=stamp(fields['timePosition']),source_url=url,format='tif',quantity='RATE',gain=gain,offset=offset,nodata=65535,undetect=0))
+        # Use the official reflectivity composite when rain-rate observations are delayed.
+        for product in ('rr','dbz'):
+            url=query('https://opendata.fmi.fi/wfs',dict(service='WFS',version='2.0.0',request='getFeature',storedquery_id='fmi::radar::composite::'+product,starttime=iso(first),endtime=iso(last)))
+            tree=ET.fromstring(download(url))
+            for obs in tree.iter():
+                if obs.tag.split('}')[-1]!='GridSeriesObservation': continue
+                fields={e.tag.split('}')[-1]:e.text for e in obs.iter()}
+                url=fields.get('fileReference','').strip()
+                if 'geotiff' in url:
+                    gain,offset=(.01,0) if product=='rr' else (.5,-32)
+                    for param in obs.iter():
+                        if param.tag.split('}')[-1]!='NamedValue': continue
+                        p={e.tag.split('}')[-1]:e for e in param.iter()}
+                        name=p.get('name'); value=p.get('value')
+                        if name is None or value is None: continue
+                        ref=name.get('{http://www.w3.org/1999/xlink}href',name.text or '')
+                        if 'linearTransformationGain' in ref: gain=float(''.join(value.itertext()).strip())
+                        if 'linearTransformationOffset' in ref: offset=float(''.join(value.itertext()).strip())
+                    records.append(dict(source=source,station=source,time=stamp(fields['timePosition']),source_url=url,format='tif',quantity='RATE' if product=='rr' else 'DBZH',gain=gain,offset=offset,nodata=65535 if product=='rr' else 255,undetect=0))
+            if any(last-record['time']<=900 for record in records):
+                break
     elif source=='no':
         payload=json.loads(download(query('https://radar-stacapi.met.no/v1/collections/Mosaic-Norway-v1/items',dict(limit=200,datetime=iso(first)+'/'+iso(last)))))
         for f in payload.get('features',[]):
