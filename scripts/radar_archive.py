@@ -33,7 +33,7 @@ def pack_tiles(directory, target, indices):
     for key, (offset, length) in entries.items():
         if body[start+offset:start+offset+length] != (directory/(key+'.png')).read_bytes():
             raise ValueError('Radar archive verification failed')
-    temporary = target.with_suffix('.tmp')
+    temporary = target.with_suffix(target.suffix + '.tmp')
     temporary.write_bytes(body)
     temporary.replace(target)
     return {'version': 1, 'path': 'data/radar-tiles/'+target.name,
