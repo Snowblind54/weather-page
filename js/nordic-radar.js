@@ -174,7 +174,7 @@ async function listNordicRadar(source,force=false){
       }catch(error){console.warn('DMI direct metadata unavailable; trying archive',error);return cachedNordicRadar(source);}
     }
     if(source.id==='is'){
-      try{records=await cachedNordicRadar(source);if(records.length)return records;}catch(error){console.warn(source.name+' archive unavailable',error);}
+      try{records=await cachedNordicRadar(source);if(records.some(record=>record.time>=last-900))return records;}catch(error){console.warn(source.name+' archive unavailable',error);}
     }
     if(source.id==='fi'){
       const params=new URLSearchParams({service:'WFS',version:'2.0.0',request:'getFeature',storedquery_id:'fmi::radar::composite::rr',starttime:new Date(first*1000).toISOString(),endtime:new Date(last*1000).toISOString()});
@@ -339,7 +339,7 @@ function nordicRadarFrame(record,edge,{background=false,canPrepare=()=>false}={}
           buffer=await nordicRadarFetch(descriptor.url,'binary');
         }catch(error){
           if(!trustedIcelandRadarRelay(descriptor.url)||!trustedNordicRadarUrl(descriptor.source_url))throw error;
-          buffer=await nordicRadarFetch(descriptor.source_url,'binary',{proxy:false});
+          buffer=await nordicRadarFetch(descriptor.source_url,'binary');
         }
       }
       if(!allowed())throw new Error('Radar preparation paused');
