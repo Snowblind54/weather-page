@@ -52,7 +52,7 @@ jobs:
           TRIGGER: ${{ github.event_name }}
         run: |
           python3 - <<'PY'
-          import json, os, time, urllib.request
+          import os, re, time, urllib.request
 
           due = True
           if os.environ['TRIGGER'] in ('schedule', 'workflow_run'):
@@ -65,13 +65,17 @@ jobs:
                   endpoints = endpoints[1:]
               for endpoint in endpoints:
                   try:
-                      with urllib.request.urlopen(f'{endpoint}?freshness={minute}', timeout=8) as response:
-                          snapshot = json.load(response)
-                      age = time.time() - snapshot['generatedAt']
-                      if snapshot.get('status') == 'ok' and 0 <= age < 55 * 60:
+                      request = urllib.request.Request(
+                          f'{endpoint}?freshness={minute}', headers={'Range': 'bytes=0-1023'}
+                      )
+                      with urllib.request.urlopen(request, timeout=8) as response:
+                          header = response.read(1024)
+                      generated = re.search(rb'"generatedAt"\s*:\s*(\d+)', header)
+                      status = re.search(rb'"status"\s*:\s*"ok"', header)
+                      if generated and status and 0 <= time.time() - int(generated[1]) < 55 * 60:
                           due = False
                           break
-                  except (OSError, ValueError, KeyError, TypeError) as error:
+                  except OSError as error:
                       print(f'Cyclone freshness check unavailable: {error}')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print(f'due={str(due).lower()}', file=output)
