@@ -139,7 +139,7 @@ function preparedIcelandRadar(records,prepared){
   const images=new Map(prepared.map(frame=>[frame.station+'|'+frame.time,frame]));
   const live=records.map(record=>{
     const image=images.get(record.station+'|'+record.time);
-    return image&&image.source_url===(record.source_url||record.url)?image:record;
+    return image&&image.source_url===(record.source_url||record.url)?{...image,liveRecord:record}:record;
   });
   const seen=new Set(live.map(record=>record.station+'|'+record.time));
   // New stations discovered by the scheduled official archive remain visible
@@ -334,7 +334,14 @@ function nordicRadarFrame(record,edge,{background=false,canPrepare=()=>false}={}
       else if(record.format==='png'){
         const response=await fetch(record.url);if(!response.ok)throw new Error('Radar image HTTP '+response.status);
         buffer=await response.arrayBuffer();
-      }else buffer=await nordicRadarFetch(descriptor.url,'binary');
+      }else{
+        try{
+          buffer=await nordicRadarFetch(descriptor.url,'binary');
+        }catch(error){
+          if(!trustedIcelandRadarRelay(descriptor.url)||!trustedNordicRadarUrl(descriptor.source_url))throw error;
+          buffer=await nordicRadarFetch(descriptor.source_url,'binary',{proxy:false});
+        }
+      }
       if(!allowed())throw new Error('Radar preparation paused');
       if(!result)result=record.format==='png'?{blob:new Blob([buffer],{type:'image/png'}),bounds:record.bounds}:await projectNordicRadar(buffer,descriptor,edge);
       if(!allowed())throw new Error('Radar preparation paused');
@@ -438,7 +445,14 @@ async function drawNordicRadars(unix,{force=false}={}){
         return;
       }
       if(!selected.length)throw new Error(source.name+' unavailable at '+fmt(unix));
-      const rendered=await Promise.allSettled(selected.map(async record=>({record,frame:await nordicRadarFrame(record,edge)})));
+      const rendered=await Promise.allSettled(selected.map(async record=>{
+        try{
+          return {record,frame:await nordicRadarFrame(record,edge)};
+        }catch(error){
+          if(!record.liveRecord||generation!==nordicRadarGeneration||!$('radarOn').checked)throw error;
+          return {record:record.liveRecord,frame:await nordicRadarFrame(record.liveRecord,edge)};
+        }
+      }));
       // Missing stations count as partial coverage rather than a dry radar image.
       const missing=stations.length-selected.length;
       for(let i=0;i<missing;i++)rendered.push({status:'rejected',reason:new Error('Station has no matching observation')});
