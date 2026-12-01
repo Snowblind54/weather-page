@@ -1,8 +1,12 @@
 name: Update North Atlantic and Europe cyclones
 on:
   schedule:
-    - cron: '45 * * * *'
+    - cron: '23,53 * * * *'
   workflow_dispatch:
+  workflow_run:
+    workflows: [Update shared space weather]
+    branches: [main]
+    types: [completed]
   push:
     branches: [main]
     paths:
@@ -34,7 +38,47 @@ env:
   R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
   R2_BUCKET: ${{ secrets.R2_BUCKET }}
 jobs:
+  freshness:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      due: ${{ steps.check.outputs.due }}
+    steps:
+      - name: Check whether the published cyclone snapshot needs a refresh
+        id: check
+        env:
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+
+          due = True
+          if os.environ['TRIGGER'] in ('schedule', 'workflow_run'):
+              minute = int(time.time() // 60)
+              endpoints = (
+                  'https://data.northweather.app/weather/data/cyclones.json',
+                  'https://raw.githubusercontent.com/Snowblind54/weather-page/weather-fallback/data/cyclones.json',
+              )
+              if os.environ.get('R2_PAUSED', '').lower() == 'true':
+                  endpoints = endpoints[1:]
+              for endpoint in endpoints:
+                  try:
+                      with urllib.request.urlopen(f'{endpoint}?freshness={minute}', timeout=8) as response:
+                          snapshot = json.load(response)
+                      age = time.time() - snapshot['generatedAt']
+                      if snapshot.get('status') == 'ok' and 0 <= age < 55 * 60:
+                          due = False
+                          break
+                  except (OSError, ValueError, KeyError, TypeError) as error:
+                      print(f'Cyclone freshness check unavailable: {error}')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print(f'due={str(due).lower()}', file=output)
+          PY
   update:
+    needs: freshness
+    if: needs.freshness.outputs.due == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
