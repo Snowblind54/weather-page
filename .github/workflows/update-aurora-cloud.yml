@@ -60,8 +60,6 @@ jobs:
           restore-keys: r2-input-${{ github.workflow }}-
       - name: Restore verified last successful R2 data
         run: python3 scripts/hydrate_r2_data.py data/aurora-cloud.json
-      - name: Restore planner forecasts when available
-        run: python3 scripts/hydrate_r2_data.py --allow-empty data/aurora-planner.json data/aurora-planner-cloud
       - name: Install ECMWF GRIB tools
         run: python3 -m pip install --disable-pip-version-check numpy==2.3.5 scipy==1.17.0 eccodes==2.46.0 Pillow==11.3.0
       - name: Verify 9 km source selection
@@ -73,7 +71,11 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_aurora*.py' -v
           node tests/aurora-planner.test.cjs
           node tests/r2-storage.test.cjs
+      - name: Publish ECMWF aurora viewing cloud field
+        run: bash scripts/publish_generated_data.sh 'Refresh ECMWF aurora cloud field' data/aurora-cloud.json
+      - name: Restore planner forecasts when available
+        run: python3 scripts/hydrate_r2_data.py --allow-empty data/aurora-planner.json data/aurora-planner-cloud
       - name: Prepare shared aurora planner cloud forecasts
         run: python3 scripts/update_aurora_planner.py
-      - name: Publish ECMWF aurora cloud field
-        run: bash scripts/publish_generated_data.sh 'Refresh ECMWF aurora cloud field' data/aurora-cloud.json data/aurora-planner.json data/aurora-planner-cloud
+      - name: Publish ECMWF aurora planner forecasts
+        run: bash scripts/publish_generated_data.sh 'Refresh ECMWF aurora planner forecasts' data/aurora-planner.json data/aurora-planner-cloud
