@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "resolutionKm": 4,
+  "maxZoom": 5,
+  "windowStart": "2026-12-06",
+  "windowEnd": "2026-12-19",
+  "source": "NOAA / USNIC IMS, archived by NSIDC",
+  "sourceUrl": "https://nsidc.org/data/g02156/versions/1",
+  "frames": [
+    {
+      "date": "2026-12-06",
+      "url": "data/snow-history/2026-12-06-f81c8b6fe6b2.json.gz",
+      "bytes": 489790,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026340_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-07",
+      "url": "data/snow-history/2026-12-07-b7163c51b748.json.gz",
+      "bytes": 495313,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026341_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-08",
+      "url": "data/snow-history/2026-12-08-2aea69c31fba.json.gz",
+      "bytes": 502788,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026342_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-09",
+      "url": "data/snow-history/2026-12-09-f3567d504304.json.gz",
+      "bytes": 503452,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026343_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-10",
+      "url": "data/snow-history/2026-12-10-77c88ce09ba3.json.gz",
+      "bytes": 506235,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026344_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-11",
+      "url": "data/snow-history/2026-12-11-cbf65c60bca2.json.gz",
+      "bytes": 507986,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026345_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-12",
+      "url": "data/snow-history/2026-12-12-d08f4be64c71.json.gz",
+      "bytes": 508238,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026346_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-13",
+      "url": "data/snow-history/2026-12-13-8f97a1f43572.json.gz",
+      "bytes": 513432,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026347_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-14",
+      "url": "data/snow-history/2026-12-14-6d33e78dd7ec.json.gz",
+      "bytes": 511980,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026348_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-15",
+      "url": "data/snow-history/2026-12-15-9d2ad88b527f.json.gz",
+      "bytes": 513256,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026349_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-16",
+      "url": "data/snow-history/2026-12-16-b73e31689f07.json.gz",
+      "bytes": 512076,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026350_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-17",
+      "url": "data/snow-history/2026-12-17-a8546024235b.json.gz",
+      "bytes": 509748,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026351_00UTC_4km_v1.3.asc.gz"
+    },
+    {
+      "date": "2026-12-18",
+      "url": "data/snow-history/2026-12-18-c8f56ee66e9e.json.gz",
+      "bytes": 509112,
+      "source": "https://noaadata.apps.nsidc.org/NOAA/G02156/4km/2026/ims2026352_00UTC_4km_v1.3.asc.gz"
+    }
+  ],
+  "missingDates": [
+    "2026-12-19"
+  ]
+}

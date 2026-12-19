@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "source": "https://www.ilmateenistus.ee/ilm/prognoosid/hoiatused/",
+  "fetchedAt": "2026-12-19T17:39:27.189016+00:00",
+  "forecastDays": [
+    "2026-12-19",
+    "2026-12-20",
+    "2026-12-21",
+    "2026-12-22"
+  ],
+  "records": [
+    {
+      "id": "7249",
+      "regionId": "99993",
+      "country": "Estonia",
+      "area": "Peipsi järv",
+      "event": "Wind",
+      "level": 1,
+      "effective": "2026-12-19T04:00:00+00:00",
+      "expires": "2026-12-19T21:00:00+00:00",
+      "description": "Southeast 10, in gusts 13 m/s. Wave height 0.8-1.6 m.",
+      "descriptionEstonian": "Kagutuul 10, puhanguti 13 m/s. Laine kõrgus 0,8-1,6 m.",
+      "preAlert": false
+    },
+    {
+      "id": "7248",
+      "regionId": "99995",
+      "country": "Estonia",
+      "area": "Soome lahe idaosa",
+      "event": "Wind",
+      "level": 1,
+      "effective": "2026-12-19T06:00:00+00:00",
+      "expires": "2026-12-19T18:00:00+00:00",
+      "description": "Southeast in gusts 15 m/s. Wave height 1-2 m.",
+      "descriptionEstonian": "Kagutuul puhanguti 15 m/s. Laine kõrgus 1-2 m.",
+      "preAlert": false
+    },
+    {
+      "id": "7283",
+      "regionId": "99993",
+      "country": "Estonia",
+      "area": "Peipsi järv",
+      "event": "Wind",
+      "level": 1,
+      "effective": "2026-12-21T07:00:00+00:00",
+      "expires": "2026-12-21T15:00:00+00:00",
+      "description": "Southeast, south 8, in gusts to 12 m/s.",
+      "descriptionEstonian": "Kagu- ja lõunatuul 8, puhanguti kuni 12 m/s.",
+      "preAlert": true
+    }
+  ]
+}
