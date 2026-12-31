@@ -80,3 +80,30 @@ test('new Iceland radar stations from official archive survive live relay merge'
  assert.equal(result.length,2);
  assert.equal(result[1].station,'isnew1');
 });
+
+test('Latvian RIX images use Riga time and allow only known paths',()=>{
+ const context={};
+ vm.runInNewContext(fs.readFileSync(__dirname+'/../js/radar-history.js','utf8'),context);
+ const name='Latvija/Latvija_satelits/png/online/RIX/RIX_250.sri/LATVIJA_202612311030_RADARS.png';
+ const now=Date.parse('2026-12-31T08:30:00Z')/1000;
+ const rows=context.parseLvRadarRecords([{name},name.replace('RIX/','../')],now);
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].time,now);
+ assert.equal(rows[0].url,'https://videscentrs.lvgmc.lv/kartes-images/'+name);
+});
+
+test('archive ages use scan time and Iceland counts stations at that scan even if stale',async()=>{
+ const now=Math.floor(Date.now()/1000);
+ const context={window:{},fetch:async()=>({ok:true,text:async()=>'{}'}),radarTileRun:now-1200,nordicRadarRun:now-1600,
+   loadPreparedRadarManifest:async()=>[{source:'ee',time:now-1800,geometry:{method:'official-grid'}}],
+   cachedNordicRadar:async()=>['isbjo','isska','isx1'].map(station=>({station,source:'is',time:now-2040}))};
+ const dashboard=fs.readFileSync(__dirname+'/../js/data-freshness.js','utf8');
+ vm.runInNewContext(dashboard.replace('  install();','  window.collect=collectRows; window.render=rowHtml;'),context);
+ const rows=await context.window.collect();
+ const ee=rows.find(r=>r.name==='Radar archive · Estonia');
+ assert.equal(ee.time,now-1800);
+ assert.match(ee.detail,/Archive run 20 min ago/);
+ const iceland=rows.find(r=>r.name==='Radar archive · Iceland');
+ assert.match(iceland.detail,/3 stations at latest scan/);
+ assert.match(context.window.render(iceland),/freshness-row bad/);
+});

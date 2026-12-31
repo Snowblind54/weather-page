@@ -125,6 +125,7 @@ function validNordicRadarArchiveFrame(frame,source){
     frame.bounds[0][1]>=-180&&frame.bounds[1][1]<=180&&frame.bounds[0][1]<frame.bounds[1][1]&&
     frame.url.split('/').at(-1).startsWith(frame.station+'-'+frame.time+'-')&&trustedNordicRadarUrl(frame.source_url);
 }
+let nordicRadarRun=null;
 async function cachedNordicRadar(source){
   if(!nordicRadarArchive||Date.now()-nordicRadarArchive.at>120000){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
@@ -133,6 +134,7 @@ async function cachedNordicRadar(source){
     nordicRadarArchive={at:Date.now(),promise};
   }
   const data=await nordicRadarArchive.promise;
+  nordicRadarRun=Number.isFinite(data.generated_at)?data.generated_at:null;
   return (data.frames||[]).filter(frame=>validNordicRadarArchiveFrame(frame,source)).sort((a,b)=>a.time-b.time);
 }
 function preparedIcelandRadar(records,prepared){

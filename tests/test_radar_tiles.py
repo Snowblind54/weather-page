@@ -127,3 +127,17 @@ class RadarArchives(unittest.TestCase):
                 self.assertFalse(directory.exists());radar.main()
                 self.assertEqual((root/record['archive']['path']).read_bytes(),body)
                 self.assertEqual(json.loads(out.read_text())['frames'][0],record)
+
+    def test_riga_radar_subdirectory_and_stale_index_fallback(self):
+        name='Latvija/Latvija_satelits/png/online/RIX/RIX_250.sri/LATVIJA_202612311030_RADARS.png'
+        now=radar.stamp('2026-12-31T08:30:00Z')
+        indices=[[name.replace('1030','0010')],[{'name':name},name.replace('RIX/','../')]]
+        with patch.object(radar,'download',side_effect=list(map(json.dumps,indices))):
+            rows=radar.discover('lv',now-900,now)
+        self.assertEqual([(r['time'],r['source_url']) for r in rows],
+                         [(now,'https://videscentrs.lvgmc.lv/kartes-images/'+name)])
+
+    def test_latest_available_scan_per_unpublished_slot(self):
+        rows=[dict(station='se',time=t) for t in (600,900,1200,1500)]
+        rows.append(dict(station='no',time=600))
+        self.assertEqual(list(radar.newest_missing_slots(rows,rows[:1])),[rows[3],rows[4]])

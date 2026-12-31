@@ -102,19 +102,24 @@
     let spaceGenerated=null;
     tasks.push(partialJsonMeta('data/space-weather.json',['generatedAt'],force).then(meta=>{spaceGenerated=meta.generatedAt||null;}));
 
-    let radarRecords=[],icelandRecords=[];
+    let radarRecords=null,icelandRecords=null;
     if(typeof loadPreparedRadarManifest==='function')tasks.push(loadPreparedRadarManifest().then(rows=>{radarRecords=rows;}));
     if(typeof cachedNordicRadar==='function')tasks.push(cachedNordicRadar({id:'is'}).then(rows=>{icelandRecords=rows;}));
     await Promise.allSettled(tasks);
     const radarRows=['ee','fi','se','no','dk','lv','lt','is'].map(id=>{
-      const records=(id==='is'?icelandRecords:radarRecords.filter(r=>r.source===id)).slice().sort((a,b)=>b.time-a.time);
+      const archive=id==='is'?icelandRecords:radarRecords;
+      const records=(archive||[]).filter(r=>r.source===id).slice().sort((a,b)=>b.time-a.time);
       const newest=records[0],profile=newest?.geometry;
       const name={ee:'Estonia',fi:'Finland',se:'Sweden',no:'Norway',dk:'Denmark',lv:'Latvia',lt:'Lithuania',is:'Iceland'}[id];
       const legacy=(id==='lv'||id==='lt')&&profile?.method!=='official-png-bounds';
       const rejected=typeof radarGeometryRejections!=='undefined'&&Number(radarGeometryRejections[id])>Number(newest?.time||0);
-      const detail=rejected?'New observation rejected · geometry changed':!newest?'No prepared observation':legacy?'Fixed calibration · provider coordinates not verified':profile?.changed?'Geometry changed · checked against supplied bounds':profile?.method?'Official geometry checked':'Coordinates from archive; validation detail pending';
-      const count=id==='is'?new Set(records.filter(r=>Date.now()/1000-r.time<=1800).map(r=>r.station)).size:null;
-      return {name:'Radar geometry · '+name,time:newest?.time??null,good:900,warn:1800,detail:detail+(count!==null?' · '+count+' reporting stations':''),geometryWarning:rejected||legacy||!profile};
+      const detail=rejected?'New observation rejected · geometry changed':!archive?'Archive unavailable':!newest?'No prepared observation':legacy?'Fixed calibration · provider coordinates not verified':profile?.changed?'Geometry changed · checked against supplied bounds':profile?.method?'Official geometry checked':'Coordinates from archive; validation detail pending';
+      const count=id==='is'&&newest?new Set(records.filter(r=>r.time===newest.time).map(r=>r.station)).size:null;
+      const run=id==='is'?(typeof nordicRadarRun==='number'?nordicRadarRun:null):(typeof radarTileRun==='number'?radarTileRun:null);
+      const notes=[detail];
+      if(count!==null)notes.push(count+(count===1?' station':' stations')+' at latest scan');
+      if(archive&&run)notes.push('Archive run '+ageText(ageSeconds(run))+' ago');
+      return {name:'Radar archive · '+name,time:newest?.time??null,good:900,warn:1800,detail:notes.join(' · '),geometryWarning:rejected||legacy||!profile};
     });
 
     const radarFrame=(typeof radarTimelineFrames!=='undefined'&&radarTimelineFrames?.length)?radarTimelineFrames.at(-1):null;
@@ -187,7 +192,7 @@
 
     const panel=document.createElement('div');
     panel.id='dataFreshnessPanel';panel.className='freshness-panel';panel.hidden=true;panel.setAttribute('role','region');panel.setAttribute('aria-labelledby','dataFreshnessTitle');
-    panel.innerHTML='<div class="panel-heading"><div><div class="eyebrow">SYSTEM STATUS</div><h2 id="dataFreshnessTitle">Data freshness</h2><p>Actual source and snapshot ages</p></div><div class="panel-actions"><button class="close-panel" id="dataFreshnessClose" aria-label="Close data freshness">×</button></div></div><div class="freshness-body"><div class="freshness-summary" id="dataFreshnessSummary"><span class="freshness-summary-dot idle"></span><span>Checking feeds…</span></div><div class="freshness-list" id="dataFreshnessList"></div><button class="freshness-refresh" id="dataFreshnessRefresh" type="button">Refresh freshness</button><div class="freshness-footer">Green = within the normal update window. Amber = delayed. Red = stale. “Not loaded” means the browser has not yet obtained a trustworthy source timestamp for that layer.</div></div>';
+    panel.innerHTML='<div class="panel-heading"><div><div class="eyebrow">SYSTEM STATUS</div><h2 id="dataFreshnessTitle">Data freshness</h2><p>Actual source and snapshot ages</p></div><div class="panel-actions"><button class="close-panel" id="dataFreshnessClose" aria-label="Close data freshness">×</button></div></div><div class="freshness-body"><div class="freshness-summary" id="dataFreshnessSummary"><span class="freshness-summary-dot idle"></span><span>Checking feeds…</span></div><div class="freshness-list" id="dataFreshnessList"></div><button class="freshness-refresh" id="dataFreshnessRefresh" type="button">Refresh freshness</button><div class="freshness-footer">Radar ages show scan times. Archive runs can lag live feeds. Amber can also indicate unverified coordinates. Green = within the normal update window. Amber = delayed. Red = stale. “Not loaded” means the browser has not yet obtained a trustworthy source timestamp for that layer.</div></div>';
     document.body.appendChild(panel);
 
     button.addEventListener('click',event=>{event.stopPropagation();panel.hidden?open():close();});

@@ -167,10 +167,11 @@ def discover(source,first,last):
                 import re
                 for e in entries:
                     name=e if isinstance(e,str) else e.get('name','')
-                    if not re.fullmatch(r'Latvija/Latvija_satelits/(?:png/)?[A-Za-z0-9_.-]+\.png',name):continue
+                    if not re.fullmatch(r'Latvija/Latvija_satelits/(?:png/(?:online/RIX/RIX_250\.sri/)?)?[A-Za-z0-9_.-]+\.png',name):continue
                     match=re.search(r'_(\d{12})(?:_|\.)',name)
                     if match:
                         acquired=int(dt.datetime.strptime(match[1],'%Y%m%d%H%M').replace(tzinfo=ZoneInfo('Europe/Riga')).timestamp())
+                        if not first<=acquired<=last: continue
                         bounds=explicit_png_bounds(e) if isinstance(e,dict) else None
                         records.append(dict(source=source,station=source,time=acquired,source_url='https://videscentrs.lvgmc.lv/kartes-images/'+name,format='native-png',official_bounds=bounds))
                 if records: break
@@ -292,6 +293,16 @@ def retained(previous,first):
     return [r for r in previous if r['time']>=first or r is latest[r['station']]]
 
 
+def newest_missing_slots(records, existing):
+    # Preserve published slots so late scans do not double archive writes.
+    occupied={(r['station'],r['time']//600) for r in existing}
+    slots={}
+    for r in sorted(records,key=lambda r:-r['time']):
+        key=(r['station'],r['time']//600)
+        if key not in occupied: slots.setdefault(key,r)
+    return slots.values()
+
+
 def main():
     started=time.perf_counter();now=int(time.time());first=now-KEEP
     TILES.mkdir(parents=True,exist_ok=True)
@@ -313,10 +324,8 @@ def main():
             try:records+=job.result()
             except Exception as exc:errors.append(jobs[job]+': '+str(exc))
     # One real observation per ten-minute bucket, never assign a synthetic time.
-    slots={}
-    for r in sorted(records,key=lambda r:r['time']):slots.setdefault((r['station'],r['time']//600),r)
     by_station={}
-    for r in sorted(slots.values(),key=lambda r:-r['time']):by_station.setdefault(r['station'],[]).append(r)
+    for r in newest_missing_slots(records,existing.values()):by_station.setdefault(r['station'],[]).append(r)
     pending=[]
     # Round-robin latest first so one provider cannot consume the whole budget.
     for depth in range(16):

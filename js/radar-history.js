@@ -45,7 +45,7 @@ function parseLvRadarRecords(payload,now=Date.now()/1000){
   if(!Array.isArray(entries))throw new Error('Invalid LVĢMC radar index');
   return entries.flatMap(entry=>{
     const name=typeof entry==='string'?entry:entry?.name;
-    if(typeof name!=='string'||!/^Latvija\/Latvija_satelits\/(?:png\/)?[A-Za-z0-9_.-]+\.png$/.test(name))return [];
+    if(typeof name!=='string'||!/^Latvija\/Latvija_satelits\/(?:png\/(?:online\/RIX\/RIX_250\.sri\/)?)?[A-Za-z0-9_.-]+\.png$/.test(name))return [];
     const match=name.match(/_(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(?:_|\.)/);if(!match)return [];
     const date=new Date(Date.UTC(+match[1],+match[2]-1,+match[3],+match[4],+match[5]));
     if(date.getUTCFullYear()!==+match[1]||date.getUTCMonth()+1!==+match[2]||date.getUTCDate()!==+match[3]||+match[4]>23||+match[5]>59)return [];
