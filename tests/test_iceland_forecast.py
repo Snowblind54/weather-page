@@ -6,13 +6,57 @@ import unittest
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
+from http.client import RemoteDisconnected, IncompleteRead
+from urllib.error import HTTPError, URLError
 
 import numpy as np
 from PIL import Image
 
 spec=importlib.util.spec_from_file_location('iceland',Path(__file__).resolve().parents[1]/'scripts/update_iceland_forecast.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+
+class ForecastDownloadTests(unittest.TestCase):
+    url = 'https://example.org/forecast.grib2'
+
+    def response(self, data):
+        response = MagicMock(status=206, headers={'Content-Range':'bytes 100-103/200'})
+        response.__enter__.return_value = response
+        response.read.return_value = data
+        return response
+
+    def test_disconnect_and_short_read_retry_only_same_range(self):
+        replies = [RemoteDisconnected(), self.response(b'gr'), self.response(b'grib')]
+        with patch.object(m.time, 'sleep') as sleep, patch.object(m.urllib.request, 'urlopen', side_effect=replies) as get:
+            self.assertEqual(m.request(self.url,100,4), b'grib')
+            self.assertEqual([call.args[0].get_header('Range') for call in get.call_args_list], ['bytes=100-103']*3)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [2,5,2,10,2])
+
+    def test_persistent_download_failure_stops_after_four_attempts(self):
+        for error in (RemoteDisconnected(), URLError(TimeoutError()), IncompleteRead(b'g',3)):
+            with self.subTest(error=error), patch.object(m.time,'sleep'), patch.object(m.urllib.request,'urlopen',side_effect=error) as get:
+                with self.assertRaises(type(error)):
+                    m.request(self.url,100,4)
+                self.assertEqual(get.call_count,4)
+
+    def test_rate_limit_delay_and_no_retry_for_missing_file(self):
+        replies = [HTTPError(self.url,429,'slow down',{'Retry-After':'40'},None),
+                   HTTPError(self.url,404,'missing',{},None)]
+        with patch.object(m.time,'sleep') as sleep, patch.object(m.urllib.request,'urlopen',side_effect=replies) as get:
+            with self.assertRaises(HTTPError) as caught:
+                m.request(self.url)
+            self.assertEqual(caught.exception.code,404)
+            sleep.assert_any_call(40)
+            self.assertEqual(get.call_count,2)
+
+    def test_incorrect_range_fails_immediately(self):
+        response = self.response(b'grib')
+        response.headers = {'Content-Range':'bytes 0-3/200'}
+        with patch.object(m.time,'sleep'), patch.object(m.urllib.request,'urlopen',return_value=response) as get:
+            with self.assertRaises(ValueError):
+                m.request(self.url,100,4)
+            self.assertEqual(get.call_count,1)
+
 
 class IcelandForecastTests(unittest.TestCase):
     def test_fine_longitude_rounding_keeps_atlantic_edge_in_date_line_crop(self):

@@ -7,6 +7,7 @@ is a three-hour mean rate; gusts retain the maximum over their native GRIB inter
 import base64
 import gzip
 import io
+import http.client
 import json
 import math
 import re
@@ -63,16 +64,26 @@ def request(address, start=None, length=None):
                     if response.status != 206 or not response.headers.get('Content-Range','').startswith(f'bytes {start}-'):
                         raise ValueError('ECMWF server did not honour byte range')
                 data = response.read((length if length is not None else 4*1024*1024)+1)
-                if start is not None and len(data) != length: raise ValueError('Incomplete GRIB message')
+                if start is not None and len(data) < length:
+                    raise http.client.IncompleteRead(data, length-len(data))
+                if start is not None and len(data) > length: raise ValueError('Oversized GRIB message')
                 return data
         except urllib.error.HTTPError as error:
-            if error.code not in (429, 503) or attempt == 3: raise
+            if error.code not in (429, 502, 503, 504) or attempt == 3: raise
             try: retry_after = float(error.headers.get('Retry-After', 0))
             except (TypeError, ValueError): retry_after = 0
             delay = max(15*2**attempt, retry_after)
             if delay > 120: raise
-            print('ECMWF provider requests slower downloads; waiting',delay,'seconds',flush=True)
-            time.sleep(delay)
+            print('ECMWF transient HTTP error',error.code,'waiting',delay,'seconds',flush=True)
+        except (ConnectionError, TimeoutError, http.client.IncompleteRead, urllib.error.URLError) as error:
+            # RemoteDisconnected is a ConnectionResetError. urllib may also
+            # wrap the same socket error when opening the connection.
+            cause = error.reason if isinstance(error, urllib.error.URLError) else error
+            if attempt == 3 or not isinstance(cause, (ConnectionError, TimeoutError, http.client.IncompleteRead)):
+                raise
+            delay = 5 * 2**attempt
+            print(f'ECMWF {type(cause).__name__}; retry {attempt+1}/3 in {delay}s',flush=True)
+        time.sleep(delay)
 
 def index(run, step, resolution=.1):
     return tiers.index(ROOT,run,step,request,PARAMS,resolution)
